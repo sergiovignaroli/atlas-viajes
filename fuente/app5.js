@@ -11,6 +11,8 @@ async function conCodigo(d,b){const ver=b&&b.value==='verificar',correo=d.correo
  try{if(ver){const{pase}=await servidor('verifica',{correo,codigo:String(d.codigo||'').replace(/\D/g,'')}),{error}=await nubeC.auth.verifyOtp({token_hash:pase,type:'magiclink'});if(error)throw error;RES.cc=0}else{await servidor('codigo',{correo});RES.cc=2}}
  catch(e){m='No se pudo: '+(e.code==='sin_red'?'no hay conexión con el servidor.':(e.message||'error desconocido')+'.');if(e.code==='espera')RES.cc=2}
  RES.cu=m;RES.cuB=0;pinta()}
+/* Chrome completa estos campos con contraseñas de otras páginas del mismo dominio: se vacían al entrar */
+document.addEventListener('focusin',e=>{const i=e.target;if(i.name==='valor'&&i.form&&i.form.dataset.f==='clave'&&i.value.length<20)i.value=''});
 async function ponClave(f,d){const n=f.dataset.n,b=f.querySelector('button');b.disabled=true;b.textContent='Comprobando…';try{const r=await servidor('clave',{nombre:n,valor:d.valor});S.est=await servidor('estado',{});pinta();toast(r.comprobada?'La clave funciona y quedó guardada.':'La clave quedó guardada, pero el servicio no contestó la prueba.')}catch(e){b.disabled=false;b.textContent='Guardar';toast('No se guardó: '+(e.message||'sin conexión'))}finally{f.reset()}}
 const cambiaSes=async()=>{webOK=!!ses;S.est=null;pinta();if(ses)try{S.est=await servidor('estado',{});if(ruta().v==='perfil')repinta()}catch{}};
 db=PUERTO.db;mcp=PUERTO.mcp;dl=PUERTO.downloads;sample=IA;S.pushOk=localStorage.getItem('atlas-push')==='1'&&'Notification'in window&&Notification.permission==='granted';
