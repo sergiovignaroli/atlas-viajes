@@ -11,4 +11,4 @@ async function ponClave(f,d){const n=f.dataset.n,b=f.querySelector('button');b.d
 const cambiaSes=async()=>{webOK=!!ses;S.est=null;pinta();if(ses)try{S.est=await servidor('estado',{});if(ruta().v==='perfil')repinta()}catch{}};
 db=PUERTO.db;mcp=PUERTO.mcp;dl=PUERTO.downloads;sample=IA;S.pushOk=localStorage.getItem('atlas-push')==='1'&&'Notification'in window&&Notification.permission==='granted';
 pinta();
-BD().then(()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});nube();return arrancaNube(cambiaSes)}).catch(()=>local());
+BD().then(()=>{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});nube();return arrancaNube(cambiaSes)}).catch(()=>{nubeOk();local()});
