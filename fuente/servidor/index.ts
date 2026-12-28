@@ -2,6 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Falla, lista, llama, SERV } from "./mcp.ts";
 import { ia, iaLista } from "./ia.ts";
+import { clave, guarda } from "./claves.ts";
 import { avisa, claves, vigia } from "./vigia.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!, db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const WEB = Deno.env.get("ATLAS_WEB") || "https://sergiovignaroli.github.io/atlas-viajes/";
@@ -19,13 +20,24 @@ Deno.serve(async (req) => {
       if (d.accion === "herramienta") return resp({ r: await llama(d.server, d.tool, d.input) });
       const { data: U } = await db.auth.admin.listUsers(); const R = []; for (const u of U.users) R.push(await vigia(db, u.id, d.parte, !!d.completo).catch((e) => ({ error: String(e.message || e) }))); return resp({ r: R });
     }
+    /* Alta de la única cuenta. El código de un solo uso, que solo tiene el dueño, reemplaza al correo de confirmación.
+       La base lo valida y lo borra en la misma operación */
+    if (d.accion === "alta") {
+      const email = String(d.correo || "").trim().toLowerCase(), password = String(d.clave || ""), codigo = String(d.codigo || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Falla("dato", "revisá el correo");
+      if (password.length < 10) throw new Falla("dato", "la contraseña necesita 10 caracteres o más");
+      const { error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { codigo } });
+      if (error) throw /database|privado/i.test(error.message) ? new Falla("codigo", "el código de alta no es correcto o ya se usó") : new Falla("alta", error.message);
+      return resp({ r: { ok: true } });
+    }
     const tk = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
     const c = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { authorization: "Bearer " + tk } }, auth: { persistSession: false } });
     const { data: { user } } = await c.auth.getUser(tk); if (!user) return resp({ code: "sin_sesion", error: "Iniciá sesión" }, 401);
     const { data: ok } = await c.rpc("atlas_permitido"); if (!ok) return resp({ error: "Este ATLAS es privado" }, 403);
     if (d.accion === "herramienta") return resp({ r: await llama(d.server, d.tool, d.input) });
+    if (d.accion === "clave") return resp({ r: await guarda(d.nombre, d.valor) });
     if (d.accion === "ia") return resp({ r: await ia(d) });
-    if (d.accion === "estado") return resp({ r: { ia: iaLista(), firecrawl: !!SERV.Firecrawl.auth, push: (await claves(db)).publicKey } });
+    if (d.accion === "estado") return resp({ r: { ia: await iaLista(), firecrawl: !!(await clave("FIRECRAWL_API_KEY")), push: (await claves(db)).publicKey } });
     if (d.accion === "suscribir") { const s = d.sub; if (!/^https:\/\//.test(s?.endpoint || "")) throw new Falla("dato", "suscripción inválida"); const { error } = await db.from("atlas_push").upsert({ uid: user.id, endpoint: s.endpoint, sub: s }); if (error) throw error; return resp({ r: await avisa(db, user.id, { titulo: "Avisos activados", texto: "ATLAS te va a escribir acá cuando aparezca un precio que valga la pena.", url: "#ofertas" }) }); }
     if (d.accion === "vigia") return resp({ r: await vigia(db, user.id, d.parte === "rutas" ? "rutas" : "mundo", true) });
     return resp({ error: "acción desconocida" }, 400);
