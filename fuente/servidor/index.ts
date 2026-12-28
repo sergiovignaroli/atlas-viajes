@@ -31,8 +31,8 @@ Deno.serve(async (req) => {
       return resp({ r: { ok: true } });
     }
     const tk = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
-    const c = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { authorization: "Bearer " + tk } }, auth: { persistSession: false } });
-    const { data: { user } } = await c.auth.getUser(tk); if (!user) return resp({ code: "sin_sesion", error: "Iniciá sesión" }, 401);
+    const c = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + tk } }, auth: { persistSession: false } });
+    const { data: { user } } = await db.auth.getUser(tk); if (!user) return resp({ code: "sin_sesion", error: "Iniciá sesión" }, 401);
     const { data: ok } = await c.rpc("atlas_permitido"); if (!ok) return resp({ error: "Este ATLAS es privado" }, 403);
     if (d.accion === "herramienta") return resp({ r: await llama(d.server, d.tool, d.input) });
     if (d.accion === "clave") return resp({ r: await guarda(d.nombre, d.valor) });
