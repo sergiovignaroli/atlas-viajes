@@ -45,7 +45,7 @@ const elegir=(tab,h,p,ic)=>()=>head(h,p,`<button class="btn p" data-act="nuevo">
 const vacio=()=>modo==='cargando'||modo==='error'?'':`<div class="card"><h2>Todavía no hay viajes</h2><p class="mut">Creá uno vacío, pedile al agente que lo arme o traé los que ya tenés en Voyager.</p><div class="row"><button class="btn p" data-act="nuevo">Nuevo viaje</button><a class="btn" href="#agente">Armarlo con el agente</a><button class="btn" data-act="importar">Importar archivo</button></div></div>`;
 /* ---------- búsquedas ---------- */
 const mas=n=>addD(hoy(),n);
-const Q={v:{from:'',to:'',date:mas(60),ret:mas(74),flex:'0',adults:'1',bag:'',cur:'USD'},h:{dest:'',in:mas(60),out:mas(67),adults:'2',rooms:'1',max:'',cur:'USD'},e:{mes:'',dias:'10',pres:'',tipo:'naturaleza',zona:''},c:{lugar:'',in:mas(60),out:mas(67),cur:'USD'},b:{from:'Rosario',to:'',date:mas(30),adults:'1'},m:{dest:'',cat:'things_to_do'},o:{reg:'',txt:''},mon:{v:'100',a:'USD',b:'ARS'}};
+const Q={modoV:'l',l:{from:'',dest:'',zona:'',mes:'',dur:'',max:'',esc:'',bsas:'si'},v:{from:'',to:'',date:mas(60),ret:mas(74),flex:'0',adults:'1',bag:'',cur:'USD'},h:{dest:'',in:mas(60),out:mas(67),adults:'2',rooms:'1',max:'',cur:'USD'},e:{mes:'',dias:'10',pres:'',tipo:'naturaleza',zona:''},c:{lugar:'',in:mas(60),out:mas(67),cur:'USD'},b:{from:'Rosario',to:'',date:mas(30),adults:'1'},m:{dest:'',cat:'things_to_do'},o:{reg:'',txt:''},mon:{v:'100',a:'USD',b:'ARS'}};
 const RES={v:null,h:null,e:null};
 const est=r=>!r?'':r.load?`<div class="note" role="status">${esc(r.load)}</div>`:r.err?`<div class="note bad" role="alert">${esc(r.err)}</div>`:'';
 const fi=(g,k,l,ty,ex='')=>`<label>${l}<input name="${k}" type="${ty||'text'}" value="${esc(Q[g][k])}" ${ex}></label>`;
