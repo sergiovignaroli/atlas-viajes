@@ -4,7 +4,7 @@ import { Falla, lista, llama, SERV } from "./mcp.ts";
 import { ia, iaLista } from "./ia.ts";
 import { avisa, claves, vigia } from "./vigia.ts";
 const URL_ = Deno.env.get("SUPABASE_URL")!, db = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const WEB = Deno.env.get("ATLAS_WEB") || "";
+const WEB = Deno.env.get("ATLAS_WEB") || "https://sergiovignaroli.github.io/atlas-viajes/";
 const cab = { "access-control-allow-origin": WEB ? new URL(WEB).origin : "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS", vary: "origin" };
 const resp = (x: any, s = 200) => new Response(JSON.stringify(x), { status: s, headers: { ...cab, "content-type": "application/json" } });
 Deno.serve(async (req) => {

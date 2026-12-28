@@ -8,7 +8,7 @@ export async function claves(db: any) {
 }
 export async function avisa(db: any, uid: string, m: { titulo: string; texto: string; url?: string; tag?: string }) {
   const k = await claves(db), { data } = await db.from("atlas_push").select("endpoint,sub").eq("uid", uid); let n = 0;
-  for (const s of data || []) try { await webpush.sendNotification(s.sub, JSON.stringify(m), { TTL: 43200, vapidDetails: { subject: Deno.env.get("ATLAS_WEB") || "https://github.com", publicKey: k.publicKey, privateKey: k.privateKey } }); n++; } catch (e: any) { if (e.statusCode === 404 || e.statusCode === 410) await db.from("atlas_push").delete().eq("endpoint", s.endpoint); else console.error("aviso", e.statusCode || e.message); }
+  for (const s of data || []) try { await webpush.sendNotification(s.sub, JSON.stringify(m), { TTL: 43200, vapidDetails: { subject: Deno.env.get("ATLAS_WEB") || "https://sergiovignaroli.github.io/atlas-viajes/", publicKey: k.publicKey, privateKey: k.privateKey } }); n++; } catch (e: any) { if (e.statusCode === 404 || e.statusCode === 410) await db.from("atlas_push").delete().eq("endpoint", s.endpoint); else console.error("aviso", e.statusCode || e.message); }
   return n;
 }
 /* parte: "mundo" recorre destinos; "rutas" revisa las rutas con precio objetivo. completo: incluye páginas que gastan créditos */
