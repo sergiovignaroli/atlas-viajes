@@ -22,11 +22,11 @@ export async function ia(d: any) {
     /* El plan gratis de Google se satura seguido: se reintenta una vez y después se pasa a los modelos de respaldo */
     const MO = [...new Set([Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])]; let j: any, st = 0, modelo = "";
     for (const [i, m] of [MO[0], ...MO].entries()) {
-      if (i === 1) { if (st !== 503 && st !== 500) continue; await new Promise((ok) => setTimeout(ok, 1500)); }
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": G }, body: JSON.stringify(body), signal: AbortSignal.timeout(100_000) });
-      j = await r.json().catch(() => ({})); st = r.status; modelo = m; if (![404, 429, 500, 503].includes(st)) break;
+      if (i === 1) { if (st !== 503 && st !== 500) continue; /* tras una espera larga no se repite el mismo modelo */ await new Promise((ok) => setTimeout(ok, 1500)); }
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": G }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) }).catch(() => null); /* si se cuelga, cuenta como saturado */
+      j = r ? await r.json().catch(() => ({})) : {}; st = r ? r.status : 504; modelo = m; if (![404, 429, 500, 503, 504].includes(st)) break;
     }
-    if (st === 503 || st === 500) throw new Falla("ia_ocupada", "Google tiene la IA saturada");
+    if (st >= 500) throw new Falla("ia_ocupada", "Google tiene la IA saturada");
     if (st !== 200) throw new Falla(st === 429 ? "rate_limited" : "ia", String(j.error?.message || st).slice(0, 200));
     const c = j.candidates?.[0], P = c?.content?.parts || [];
     return { texto: P.filter((p: any) => p.text && !p.thought).map((p: any) => p.text).join(""), llamadas: P.filter((p: any) => p.functionCall).map((p: any) => ({ id: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args })), modelo, crudo: c?.content, cortado: c?.finishReason === "MAX_TOKENS", fuentes };

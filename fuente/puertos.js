@@ -19,7 +19,7 @@ async function servidor(accion,d,o={}){if(!CFG.url)throw{code:'sin_servidor'};if
  const j=await r.json().catch(()=>null);if(!r.ok||!j||j.error)throw{code:j&&j.code,message:(j&&j.error)||'el servidor respondió '+r.status};return j.r}
 /* ---------- IA: el modelo lo elige el servidor. Las herramientas corren acá ---------- */
 /* Google satura seguido el plan gratis: se insiste dos veces antes de avisar */
-async function pideIA(d,o){for(let n=0;;n++)try{return await servidor('ia',d,o)}catch(e){const oc=/high demand|overloaded|saturada/i.test(e&&e.message||'');if(!oc)throw e;if(n===2||(o.signal&&o.signal.aborted))throw{code:'ia_ocupada'};await new Promise(r=>setTimeout(r,n?9000:3000))}}
+async function pideIA(d,o){for(let n=0;;n++)try{return await servidor('ia',d,o)}catch(e){const oc=/high demand|overloaded|saturada/i.test(e&&e.message||'');if(/timed out|timeout/i.test(e&&e.message||''))throw{code:'ia_ocupada'};if(!oc)throw e;if(n===2||(o.signal&&o.signal.aborted))throw{code:'ia_ocupada'};await new Promise(r=>setTimeout(r,n?9000:3000))}}
 const IA=Object.assign(async(input,o={})=>{const M=(typeof input==='string'?[{role:'user',content:input}]:input).map(m=>({role:m.role,content:m.content}));const defs=(o.tools||[]).map(t=>({name:t.name,description:t.description,parameters:t.inputSchema}));let S=[];
  for(let v=0;v<8;v++){const r=await pideIA({mensajes:M,herramientas:defs,web:!!o.webSearch,consulta:o.consulta,json:!!o.json},o);S=S.concat(r.fuentes||[]);
   if(!r.llamadas||!r.llamadas.length){if(o.onText)o.onText({text:r.texto});return{text:r.texto,sources:S,truncated:r.cortado}}

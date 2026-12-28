@@ -1,4 +1,4 @@
-const V='atlas-07db77693f',T='atlas-calles',N=['./','app.js','config.js','manifest.webmanifest','icon-192.png','vendor/leaflet.js','vendor/leaflet.css','vendor/jspdf.umd.min.js','vendor/jsQR.js','vendor/jszip.min.js','vendor/supabase.js',...['ciudad','hoteles','playa','portada','ruta','vuelos'].map(x=>`img/${x}.webp`)];
+const V='atlas-1f76fe056a',T='atlas-calles',N=['./','app.js','config.js','manifest.webmanifest','icon-192.png','vendor/leaflet.js','vendor/leaflet.css','vendor/jspdf.umd.min.js','vendor/jsQR.js','vendor/jszip.min.js','vendor/supabase.js',...['ciudad','hoteles','playa','portada','ruta','vuelos'].map(x=>`img/${x}.webp`)];
 const guarda=()=>caches.open(V).then(c=>c.addAll(N.map(u=>new Request(u,{cache:'reload'}))));
 addEventListener('install',e=>{skipWaiting();e.waitUntil(guarda())});
 /* Solo se borran cachés propias: Voyager comparte el dominio */
