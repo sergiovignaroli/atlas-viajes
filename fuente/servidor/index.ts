@@ -30,6 +30,27 @@ Deno.serve(async (req) => {
       if (error) throw /database|privado/i.test(error.message) ? new Falla("codigo", "el código de alta no es correcto o ya se usó") : new Falla("alta", error.message);
       return resp({ r: { ok: true } });
     }
+    /* Entrar con un código de 6 números. Si el correo no tiene cuenta, no se avisa */
+    if (d.accion === "codigo") {
+      const correo = String(d.correo || "").trim().toLowerCase(), k = await clave("RESEND_API_KEY");
+      if (!k) throw new Falla("sin_correo", "todavía no hay un servicio de correo conectado. Entrá con tu contraseña");
+      const { data: c, error } = await db.rpc("atlas_codigo_crea", { correo }); if (error) throw error;
+      if (c === "espera") throw new Falla("espera", "ya te mandé un código hace menos de un minuto");
+      if (c === "tope") throw new Falla("tope", "ya pediste 10 códigos hoy. Entrá con tu contraseña o esperá a mañana");
+      if (c) {
+        const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + k, "content-type": "application/json" }, signal: AbortSignal.timeout(20_000),
+          body: JSON.stringify({ from: Deno.env.get("ATLAS_CORREO") || "ATLAS <onboarding@resend.dev>", to: [correo], subject: `${c} es tu código de ATLAS`, text: `Tu código para entrar a ATLAS es ${c}.\n\nVence en 10 minutos. Si no lo pediste, ignorá este correo.` }) });
+        if (!r.ok) { console.error("correo", r.status, (await r.text()).slice(0, 200)); throw new Falla("correo", "el servicio de correo no aceptó el envío"); }
+      }
+      return resp({ r: { ok: true } });
+    }
+    if (d.accion === "verifica") {
+      const correo = String(d.correo || "").trim().toLowerCase();
+      const { data: vale, error } = await db.rpc("atlas_codigo_usa", { correo, codigo: String(d.codigo || "") }); if (error) throw error;
+      if (!vale) throw new Falla("codigo", "el código no es correcto o ya venció");
+      const g = await db.auth.admin.generateLink({ type: "magiclink", email: correo }); if (g.error) throw g.error;
+      return resp({ r: { pase: g.data.properties.hashed_token } });
+    }
     const tk = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
     const c = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + tk } }, auth: { persistSession: false } });
     const { data: { user } } = await db.auth.getUser(tk); if (!user) return resp({ code: "sin_sesion", error: "Iniciá sesión" }, 401);
@@ -37,7 +58,7 @@ Deno.serve(async (req) => {
     if (d.accion === "herramienta") return resp({ r: await llama(d.server, d.tool, d.input) });
     if (d.accion === "clave") return resp({ r: await guarda(d.nombre, d.valor) });
     if (d.accion === "ia") return resp({ r: await ia(d) });
-    if (d.accion === "estado") return resp({ r: { ia: await iaLista(), firecrawl: !!(await clave("FIRECRAWL_API_KEY")), push: (await claves(db)).publicKey } });
+    if (d.accion === "estado") return resp({ r: { ia: await iaLista(), firecrawl: !!(await clave("FIRECRAWL_API_KEY")), correo: !!(await clave("RESEND_API_KEY")), push: (await claves(db)).publicKey } });
     if (d.accion === "suscribir") { const s = d.sub; if (!/^https:\/\//.test(s?.endpoint || "")) throw new Falla("dato", "suscripción inválida"); const { error } = await db.from("atlas_push").upsert({ uid: user.id, endpoint: s.endpoint, sub: s }); if (error) throw error; return resp({ r: await avisa(db, user.id, { titulo: "Avisos activados", texto: "ATLAS te va a escribir acá cuando aparezca un precio que valga la pena.", url: "#ofertas" }) }); }
     if (d.accion === "vigia") return resp({ r: await vigia(db, user.id, d.parte === "rutas" ? "rutas" : "mundo", true) });
     return resp({ error: "acción desconocida" }, 400);

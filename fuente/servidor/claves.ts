@@ -1,7 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 /* Claves de servicios externos: se guardan cifradas en Vault y nunca vuelven al navegador */
 import { createClient } from "npm:@supabase/supabase-js@2";
-export const NOMBRES = ["GEMINI_API_KEY", "FIRECRAWL_API_KEY", "ANTHROPIC_API_KEY"];
+export const NOMBRES = ["GEMINI_API_KEY", "FIRECRAWL_API_KEY", "ANTHROPIC_API_KEY", "RESEND_API_KEY"];
 const memo = new Map<string, { v: string; t: number }>();
 let db: any;
 const base = () => db ??= createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -15,8 +15,11 @@ export async function clave(nombre: string): Promise<string> {
 async function prueba(nombre: string, v: string) {
   const [url, headers]: [string, Record<string, string>] = nombre === "GEMINI_API_KEY" ? ["https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { "x-goog-api-key": v }]
     : nombre === "FIRECRAWL_API_KEY" ? ["https://api.firecrawl.dev/v2/team/credit-usage", { authorization: "Bearer " + v }]
+    : nombre === "RESEND_API_KEY" ? ["https://api.resend.com/domains", { authorization: "Bearer " + v }]
     : ["https://api.anthropic.com/v1/models?limit=1", { "x-api-key": v, "anthropic-version": "2023-06-01" }];
-  const r = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) }); await r.body?.cancel(); return r.status;
+  const r = await fetch(url, { headers, signal: AbortSignal.timeout(20_000) }); const t = await r.text();
+  /* Resend contesta 401 a una clave válida que solo sirve para enviar */
+  return nombre === "RESEND_API_KEY" && /restricted/i.test(t) ? 200 : r.status;
 }
 export async function guarda(nombre: string, valor: string) {
   const v = String(valor || "").trim();
