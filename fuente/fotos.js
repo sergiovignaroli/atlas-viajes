@@ -12,11 +12,13 @@ const pslug=s=>norm(s).replace(/ /g,"-"),paisDe=s=>PAISES.find(p=>norm(p)===norm
 /* Solo coincidencia exacta de nombre: "San Juan del Sur" no es San Juan */
 function ciuF(n,pais,iata){const k=norm(n),c=(iata&&(CIU.find(x=>x.c===iata)||METRO[iata]))||(/^[A-Z]{3}$/.test(n)&&(CIU.find(x=>x.c===n)||METRO[n]))||CIU.find(x=>x.k===k)||CIU.find(x=>x.c===ALIAS[k]);if(!c)return null;const p=norm(pais||'');if(p&&(c.r==='AR'?p!=='argentina':HOMO[c.n]&&p!==HOMO[c.n]))return null;return c}
 const PLAYAS=new Set('FLL SAN HNL CUN PUJ SDQ AUA CUR SJU MBJ SXM AGP PMI NCE ZNZ TLV HKT DPS'.split(' ')),MONTES=new Set('DEN YVR SJO GUA SAL GVA ZRH OSL KEF NBO'.split(' '));
+/* Un país sin ciudad elegida muestra su lugar más conocido */
+const EMBLEMA={Argentina:'IGR','Perú':'CUZ',Bolivia:'LPB','México':'CUN',Colombia:'CTG','Estados Unidos':'JFK',China:'PEK',India:'DEL','Canadá':'YVR'};
 const IGUAL={AEP:'EZE',IGU:'IGR'};
 const fig=(f,c,pie)=>`<figure class="ft ${c||''}"><img src="img/${f}.webp" alt="" loading="lazy"><figcaption>${pie?`<b>${esc(pie)}</b>`:''}<i>Ilustrativa</i></figcaption></figure>`;
 /* Ciudad que no está en la lista: un paisaje general según el nombre, nunca el de otra ciudad */
 const paisaje=n=>/playa|beach|praia|isla|island|cayo|costa|bah[ií]a|puerto/i.test(n)?'playa':/valle|cerro|sierra|monte|andes|volc|lago|parque|nevad/i.test(n)?'montana':'ciudad';
-function fotoC(n,p,i,c){n=String(n||'').split(/[,(]/)[0].trim();const x=ciuF(n,p||'',i),k=x&&(IGUAL[x.c]||x.c);return k&&ILUS.d.has(k)?fig('d/'+k,c):fig('g/'+(x?PLAYAS.has(k)?'playa':MONTES.has(k)?'montana':'ciudad':paisaje(n)),c)}
+function fotoC(n,p,i,c){n=String(n||'').split(/[,(]/)[0].trim();const q=paisDe(n),x=ciuF(n,p||'',i)||(q&&CIU.find(y=>y.c===(EMBLEMA[q]||Object.keys(PAISDE).find(z=>z.length===3&&PAISDE[z]===q)))),k=x&&(IGUAL[x.c]||x.c);return k&&ILUS.d.has(k)?fig('d/'+k,c):fig('g/'+(x?PLAYAS.has(k)?'playa':MONTES.has(k)?'montana':'ciudad':paisaje(n)),c)}
 const paisL=(n,p)=>{const c=ciuF(String(n||'').split(/[,(]/)[0].trim(),p);return paisDe(p)||paisDe(n)||paisDe(String(n||'').split(',').pop().trim())||(c&&(PAISDE[c.c]||PAISDE[c.r]))||''};
 const fotoM=(n,p,c)=>{const q=paisL(n,p);return q&&ILUS.c.has(pslug(q))?fig("c/"+pslug(q),c,`${PLATO[q]}, ${q}`):fig('g/comida',c)};
 const SUP={depto:'hotel',casa:'hotel',hostel:'hotel',resort:'playa',cabana:'montana',camping:'montana',mirador:'montana',mercado:'comida'};
