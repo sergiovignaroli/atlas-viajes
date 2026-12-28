@@ -19,10 +19,17 @@ export async function ia(d: any) {
     const contents = M.map((m) => m.role === "herramientas" ? { role: "user", parts: m.resultados.map((r: any) => ({ functionResponse: { name: r.name, ...(r.id ? { id: r.id } : {}), response: r.resultado } })) } : m.crudo ? m.crudo : { role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content) }] });
     const body: any = { contents, generationConfig: { maxOutputTokens: 12000, ...(d.json ? { responseMimeType: "application/json" } : {}) } };
     if (d.herramientas?.length) body.tools = [{ functionDeclarations: d.herramientas.map((t: any) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters })) }];
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash"}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": G }, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000) });
-    const j = await r.json(); if (!r.ok) throw new Falla(r.status === 429 ? "rate_limited" : "ia", String(j.error?.message || r.status).slice(0, 200));
+    /* El plan gratis de Google se satura seguido: se reintenta una vez y después se pasa a los modelos de respaldo */
+    const MO = [...new Set([Deno.env.get("GEMINI_MODEL") || "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"])]; let j: any, st = 0, modelo = "";
+    for (const [i, m] of [MO[0], ...MO].entries()) {
+      if (i === 1) { if (st !== 503 && st !== 500) continue; await new Promise((ok) => setTimeout(ok, 1500)); }
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": G }, body: JSON.stringify(body), signal: AbortSignal.timeout(100_000) });
+      j = await r.json().catch(() => ({})); st = r.status; modelo = m; if (![404, 429, 500, 503].includes(st)) break;
+    }
+    if (st === 503 || st === 500) throw new Falla("ia_ocupada", "Google tiene la IA saturada");
+    if (st !== 200) throw new Falla(st === 429 ? "rate_limited" : "ia", String(j.error?.message || st).slice(0, 200));
     const c = j.candidates?.[0], P = c?.content?.parts || [];
-    return { texto: P.filter((p: any) => p.text && !p.thought).map((p: any) => p.text).join(""), llamadas: P.filter((p: any) => p.functionCall).map((p: any) => ({ id: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args })), crudo: c?.content, cortado: c?.finishReason === "MAX_TOKENS", fuentes };
+    return { texto: P.filter((p: any) => p.text && !p.thought).map((p: any) => p.text).join(""), llamadas: P.filter((p: any) => p.functionCall).map((p: any) => ({ id: p.functionCall.id, name: p.functionCall.name, args: p.functionCall.args })), modelo, crudo: c?.content, cortado: c?.finishReason === "MAX_TOKENS", fuentes };
   }
   const messages = M.map((m) => m.role === "herramientas" ? { role: "user", content: m.resultados.map((r: any) => ({ type: "tool_result", tool_use_id: r.id, content: JSON.stringify(r.resultado) })) } : m.crudo ? m.crudo : { role: m.role, content: String(m.content) });
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": A, "anthropic-version": "2023-06-01" }, body: JSON.stringify({ model: Deno.env.get("ANTHROPIC_MODEL") || "claude-haiku-5-5", max_tokens: 12000, messages, ...(d.herramientas?.length ? { tools: d.herramientas.map((t: any) => ({ name: t.name, description: t.description, input_schema: t.parameters })) } : {}) }), signal: AbortSignal.timeout(120_000) });

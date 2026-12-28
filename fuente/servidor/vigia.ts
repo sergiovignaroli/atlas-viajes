@@ -1,7 +1,7 @@
 // deno-lint-ignore-file no-explicit-any
 import webpush from "npm:web-push@3.6.7";
 import { llama } from "./mcp.ts";
-import { rastreo, todosVuelos, sumaHist, prepara } from "./nucleo.js";
+import { rastreo, todosVuelos, sumaHist, ordenO, prepara } from "./nucleo.js";
 export async function claves(db: any) {
   const lee = async (k: string, v?: string) => (await db.rpc("atlas_ajuste", { clave: k, ...(v ? { valor: v } : {}) })).data;
   let j = await lee("vapid"); if (!j) j = await lee("vapid", JSON.stringify(webpush.generateVAPIDKeys())); return JSON.parse(j);
@@ -23,7 +23,7 @@ export async function vigia(db: any, uid: string, parte: string, completo: boole
     const r = await rastreo(() => {}, { completo }); const ant = D["ofertas/ultima"];
     /* En las pasadas livianas se conservan las ofertas de páginas leídas hace menos de 30 horas */
     let L = r.L; if (!completo && ant?.L) { const v = new Set(L.map((x: any) => x.k)); L = [...L, ...ant.L.filter((x: any) => !v.has(x.k) && Date.now() - (x.at || ant.at) < 108e6)]; }
-    L = L.map((x: any) => ({ ...x, at: x.at || Date.now() })).sort((a: any, b: any) => a.usd - b.usd).slice(0, 220);
+    L = L.map((x: any) => ({ ...x, at: x.at || Date.now() })).sort(ordenO).slice(0, 220);
     await pon("ofertas/ultima", { id: "ultima", at: Date.now(), L, F: r.F, auto: true }); await pon("ofertas/historial", { id: "historial", h: sumaHist(hist, r.L) });
     for (const x of r.L.filter((x: any) => x.baja >= (/mediana/.test(x.contra) ? 25 : 35) && !/sin tasas/.test(x.tipo)).sort((a: any, b: any) => b.baja - a.baja).slice(0, 3)) if (!reciente(x.k, x.usd)) A.push({ k: x.k, usd: x.usd, titulo: `${x.desde} a ${x.ciudad}: USD ${Math.round(x.usd)}`, texto: `${x.baja} % menos que ${x.contra}. ${x.cuando || ""} ${x.nota ? "Ojo: " + x.nota : ""}`.trim().slice(0, 220), url: x.url });
   } else for (const w of Object.entries(D).filter(([k]) => k.startsWith("watches/")).map((x) => x[1] as any).filter((w: any) => w.date > new Date().toISOString().slice(0, 10)).slice(0, 6)) {
